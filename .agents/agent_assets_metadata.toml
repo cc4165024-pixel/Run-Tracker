@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "ZcIhlT-EWaKltr3AmnAlO"
+uri = "file://artifacts/pace/public/hero.png"
+type = "image"
+title = "running at golden hour"

@@ -1,15 +1,21 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Pace running app API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: runs
+    description: Run operations
+  - name: stats
+    description: Statistics operations
+  - name: profile
+    description: Profile operations
+
 paths:
   /healthz:
     get:
@@ -24,6 +30,249 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /runs:
+    get:
+      operationId: listRuns
+      tags: [runs]
+      summary: List all runs
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Run"
+    post:
+      operationId: createRun
+      tags: [runs]
+      summary: Log a new run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunInput"
+      responses:
+        "201":
+          description: Created run
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+
+  /runs/{id}:
+    get:
+      operationId: getRun
+      tags: [runs]
+      summary: Get a run by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Run detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateRun
+      tags: [runs]
+      summary: Update a run
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunUpdate"
+      responses:
+        "200":
+          description: Updated run
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteRun
+      tags: [runs]
+      summary: Delete a run
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stats/summary:
+    get:
+      operationId: getStatsSummary
+      tags: [stats]
+      summary: Get stats summary for a period
+      parameters:
+        - name: period
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [7d, 30d, 3m, 6m, 1y, all]
+      responses:
+        "200":
+          description: Stats summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsSummary"
+
+  /stats/weekly:
+    get:
+      operationId: getWeeklyStats
+      tags: [stats]
+      summary: Get this week stats and daily breakdown
+      responses:
+        "200":
+          description: Weekly stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeeklyStats"
+
+  /stats/chart:
+    get:
+      operationId: getStatsChart
+      tags: [stats]
+      summary: Get distance chart data for a period
+      parameters:
+        - name: period
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [7d, 30d, 3m, 6m, 1y, all]
+      responses:
+        "200":
+          description: Chart data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChartPoint"
+
+  /stats/records:
+    get:
+      operationId: getPersonalRecords
+      tags: [stats]
+      summary: Get personal records
+      responses:
+        "200":
+          description: Personal records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalRecords"
+
+  /stats/runs-by-day:
+    get:
+      operationId: getRunsByDayOfWeek
+      tags: [stats]
+      summary: Get runs count by day of week
+      parameters:
+        - name: period
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [7d, 30d, 3m, 6m, 1y, all]
+      responses:
+        "200":
+          description: Runs per day of week
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DayCount"
+
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      summary: Get user profile
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+    patch:
+      operationId: updateProfile
+      tags: [profile]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +283,275 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Run:
+      type: object
+      required:
+        - id
+        - name
+        - type
+        - distanceKm
+        - durationSeconds
+        - date
+        - createdAt
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [Easy, Tempo, Long, Recovery, Interval]
+        distanceKm:
+          type: number
+        durationSeconds:
+          type: integer
+        date:
+          type: string
+          format: date-time
+        avgPaceSecPerKm:
+          type: ["integer", "null"]
+        calories:
+          type: ["integer", "null"]
+        elevationM:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        routeCoordinates:
+          type: ["string", "null"]
+          description: JSON string of [[lat,lng],...] coordinate pairs
+        splits:
+          type: ["string", "null"]
+          description: JSON string of per-km split times in seconds
+        createdAt:
+          type: string
+          format: date-time
+
+    RunInput:
+      type: object
+      required:
+        - name
+        - type
+        - distanceKm
+        - durationSeconds
+        - date
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [Easy, Tempo, Long, Recovery, Interval]
+        distanceKm:
+          type: number
+        durationSeconds:
+          type: integer
+        date:
+          type: string
+          format: date-time
+        avgPaceSecPerKm:
+          type: ["integer", "null"]
+        calories:
+          type: ["integer", "null"]
+        elevationM:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        routeCoordinates:
+          type: ["string", "null"]
+        splits:
+          type: ["string", "null"]
+
+    RunUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [Easy, Tempo, Long, Recovery, Interval]
+        distanceKm:
+          type: number
+        durationSeconds:
+          type: integer
+        date:
+          type: string
+          format: date-time
+        avgPaceSecPerKm:
+          type: ["integer", "null"]
+        calories:
+          type: ["integer", "null"]
+        elevationM:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+
+    StatsSummary:
+      type: object
+      required:
+        - totalDistanceKm
+        - totalRuns
+        - totalDurationSeconds
+        - avgPaceSecPerKm
+        - totalElevationM
+        - distanceChangePct
+        - runsChangePct
+        - paceChangePct
+      properties:
+        totalDistanceKm:
+          type: number
+        totalRuns:
+          type: integer
+        totalDurationSeconds:
+          type: integer
+        avgPaceSecPerKm:
+          type: ["integer", "null"]
+        totalElevationM:
+          type: integer
+        distanceChangePct:
+          type: number
+        runsChangePct:
+          type: number
+        paceChangePct:
+          type: number
+
+    WeeklyStats:
+      type: object
+      required:
+        - distanceKm
+        - durationSeconds
+        - elevationM
+        - runsCount
+        - distanceChangePct
+        - timeChangePct
+        - elevationChangePct
+        - runsChangePct
+        - days
+        - goalRuns
+        - completedRuns
+      properties:
+        distanceKm:
+          type: number
+        durationSeconds:
+          type: integer
+        elevationM:
+          type: integer
+        runsCount:
+          type: integer
+        distanceChangePct:
+          type: number
+        timeChangePct:
+          type: number
+        elevationChangePct:
+          type: number
+        runsChangePct:
+          type: number
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayStatus"
+        goalRuns:
+          type: integer
+        completedRuns:
+          type: integer
+
+    DayStatus:
+      type: object
+      required:
+        - date
+        - label
+        - hasRun
+        - isToday
+      properties:
+        date:
+          type: string
+        label:
+          type: string
+        hasRun:
+          type: boolean
+        isToday:
+          type: boolean
+
+    ChartPoint:
+      type: object
+      required:
+        - date
+        - distanceKm
+      properties:
+        date:
+          type: string
+        distanceKm:
+          type: number
+
+    DayCount:
+      type: object
+      required:
+        - day
+        - count
+      properties:
+        day:
+          type: string
+        count:
+          type: integer
+
+    PersonalRecords:
+      type: object
+      properties:
+        fastest5kSeconds:
+          type: ["integer", "null"]
+        fastest10kSeconds:
+          type: ["integer", "null"]
+        longestRunKm:
+          type: ["number", "null"]
+        longestRunDate:
+          type: ["string", "null"]
+        fastest5kDate:
+          type: ["string", "null"]
+        fastest10kDate:
+          type: ["string", "null"]
+
+    Profile:
+      type: object
+      required:
+        - id
+        - name
+        - weeklyGoalRuns
+        - units
+        - totalDistanceKm
+        - totalRuns
+        - totalDurationSeconds
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        avatarUrl:
+          type: ["string", "null"]
+        weeklyGoalRuns:
+          type: integer
+        units:
+          type: string
+          enum: [km, mi]
+        totalDistanceKm:
+          type: number
+        totalRuns:
+          type: integer
+        totalDurationSeconds:
+          type: integer
+
+    ProfileUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        weeklyGoalRuns:
+          type: integer
+        units:
+          type: string
+          enum: [km, mi]
